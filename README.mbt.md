@@ -30,6 +30,7 @@ platform restrictions.
 moon run cmd/main                 # colored triangle; Escape closes the window
 moon run cmd/main -- --smoke      # render ten frames, then quit
 moon run examples/offscreen      # macOS Metal rendering with GPU pixel readback
+moon run gallery/sand-lab --release  # interactive falling-sand sandbox
 moon check --target all --warn-list +73
 moon test
 ```
@@ -45,6 +46,12 @@ SOKOL_HEADLESS=1 moon test --target native --release
 It does not emulate a window system. The ordinary `moon test` run tests portable
 binding behavior and runs GPU/audio lifecycle tests when built with that flag.
 On PowerShell, set `$env:SOKOL_HEADLESS = "1"` before running the test command.
+
+## Gallery
+
+[Sand Lab](gallery/sand-lab/) is a falling-sand playground with water, plants,
+fire and stone. The repository's `moon.work` connects the standalone gallery
+module to the local Sokol bindings.
 
 ## Packages and API mapping
 
