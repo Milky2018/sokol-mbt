@@ -4,7 +4,6 @@ import {
   "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
 }
-
 ---
 
 ///|
@@ -102,7 +101,7 @@ async fn main {
         "-lasound -lpthread"
       },
     ),
-    ("fetch", if win { "" } else { "-lpthread" }),
+    ("fetch", if win || mac { "" } else { "-lpthread" }),
   ]
   let link_configs : Array[Json] = links.map(fn(pair) {
     let (name, flags) = pair

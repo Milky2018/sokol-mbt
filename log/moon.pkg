@@ -3,6 +3,8 @@ import {
   "Milky2018/sokol/native",
 }
 
+pkgtype(kind: "library")
+
 supported_targets = "native"
 
 options(
