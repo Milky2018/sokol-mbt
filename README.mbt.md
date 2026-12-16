@@ -31,6 +31,7 @@ moon run cmd/main                 # colored triangle; Escape closes the window
 moon run cmd/main -- --smoke      # render ten frames, then quit
 moon run examples/offscreen      # macOS Metal rendering with GPU pixel readback
 moon run gallery/sand-lab --release  # interactive falling-sand sandbox
+moon run gallery/tankle --release    # third-person exploration game
 moon check --target all --warn-list +73
 moon test
 ```
@@ -50,8 +51,13 @@ On PowerShell, set `$env:SOKOL_HEADLESS = "1"` before running the test command.
 ## Gallery
 
 [Sand Lab](gallery/sand-lab/) is a falling-sand playground with water, plants,
-fire and stone. The repository's `moon.work` connects the standalone gallery
-module to the local Sokol bindings.
+fire and stone.
+
+[Tankle Adventure — Astra](gallery/tankle/) is a 3D exploration game set in
+a machine city. Recover modules, reopen routes and reach the central furnace.
+
+The repository's `moon.work` connects both standalone gallery modules to
+the local Sokol bindings.
 
 ## Packages and API mapping
 

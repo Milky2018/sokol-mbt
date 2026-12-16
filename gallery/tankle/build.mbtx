@@ -1,0 +1,16 @@
+---
+import {
+  "moonbitlang/core/env",
+}
+---
+
+///|
+fn main {
+  let flags = if @env.get_env_var("MOON_HOST_OS") == Some("macos") {
+    "-ObjC -fobjc-arc"
+  } else {
+    ""
+  }
+  let output : Json = { "vars": { "CAPTURE_FLAGS": flags } }
+  println(output.stringify())
+}

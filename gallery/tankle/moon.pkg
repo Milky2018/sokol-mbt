@@ -1,0 +1,44 @@
+import {
+  "Milky2018/sokol/app",
+  "Milky2018/sokol/gfx",
+  "Milky2018/sokol/native",
+  "Milky2018/sokol/glue",
+  "Milky2018/sokol/audio",
+  "Milky2018/sokol/time",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/math",
+  "moonbitlang/core/float",
+  "moonbitlang/core/encoding/utf8",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"
+
+options(
+  "native-stub": [ "save.c", "capture.c" ],
+  link: { "native": { "stub-cc-flags": "${build.CAPTURE_FLAGS}" } },
+)
+
+rule(
+  name: "impeller",
+  command: ":embed --binary -i $input -o $output --name impeller_glb",
+)
+
+dev_build(
+  rule: "impeller",
+  input: "assets/impeller.glb",
+  output: "impeller.generated.mbt",
+)
+
+rule(
+  name: "replay",
+  command: ":embed --text -i $input -o $output --name workshop_inputs",
+)
+
+dev_build(
+  rule: "replay",
+  input: "assets/workshop.jsonl",
+  output: "workshop.generated_wbtest.mbt",
+)

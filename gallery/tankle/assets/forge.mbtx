@@ -1,0 +1,147 @@
+---
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/math",
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/encoding/utf8",
+}
+---
+
+///|
+/// Generate the compressor's swept vanes in glTF's Y-up coordinate system.
+/// Each cross-section has a rolled leading edge and a thin trailing edge.
+fn blade(t : Double, s : Double, j : Int32) -> (Double, Double, Double) {
+  let pi = 3.141592653589793
+  let angle = s * 2 * pi
+  let chord = (1.0 - @math.cos(angle)) * 0.5
+  let thickness = (0.025 + 0.023 * (1 - chord)) * @math.sin(angle)
+  let sweep = t * t * 0.48
+  let bearing = j.to_double() * 2 * pi / 13 + sweep + chord * (0.62 - 0.24 * t)
+  let radius = 0.208 + t * 0.78
+  let lift = (0.5 - chord) * (0.28 - 0.17 * t) +
+    thickness +
+    @math.sin(pi * chord) * 0.07
+  (radius * @math.cos(bearing), radius * @math.sin(bearing), lift)
+}
+
+///|
+fn main_mesh() -> Bytes {
+  let data = @buffer.Buffer()
+  let indices = @buffer.Buffer()
+  let low = [1.0, 1.0, 1.0]
+  let high = [-1.0, -1.0, -1.0]
+  let slices = 12
+  let steps = 16
+  for j in 0..<13 {
+    for i in 0..<=slices {
+      let t = i.to_double() / slices.to_double()
+      for k in 0..<steps {
+        let s = k.to_double() / steps.to_double()
+        let (x, y, z) = blade(t, s, j)
+        let (a, b, c) = blade(t + 0.0001, s, j)
+        let (d, e, f) = blade(t, s + 0.0001, j)
+        let nx = (b - y) * (f - z) - (c - z) * (e - y)
+        let ny = (c - z) * (d - x) - (a - x) * (f - z)
+        let nz = (a - x) * (e - y) - (b - y) * (d - x)
+        let l = (nx * nx + ny * ny + nz * nz).sqrt()
+        for dim, v in [x, y, z] {
+          let value = Float::from_double(v)
+          low[dim] = low[dim].min(value.to_double())
+          high[dim] = high[dim].max(value.to_double())
+          data.write_float_le(value)
+        }
+        for v in [nx, ny, nz] {
+          data.write_float_le(Float::from_double(v / l))
+        }
+        if i < slices {
+          let row = (j * (slices + 1) + i) * steps
+          let u = row + k
+          let v = row + (k + 1) % steps
+          for id in [u, u + steps, v + steps, u, v + steps, v] {
+            indices.write_uint16_le(id.to_uint16())
+          }
+        }
+      }
+    }
+  }
+  let nv = data.length() / 24
+  let ni = indices.length() / 2
+  let vertex_size = data.length()
+  data.write_bytesview(indices.to_bytes()[:])
+  let doc : Json = {
+    "asset": { "version": "2.0", "generator": "Tankle / Foundry" },
+    "scene": 0,
+    "scenes": [{ "nodes": [0] }],
+    "nodes": [{ "mesh": 0 }],
+    "meshes": [
+      {
+        "name": "Compressor",
+        "primitives": [
+          { "indices": 2, "attributes": { "POSITION": 0, "NORMAL": 1 } },
+        ],
+      },
+    ],
+    "buffers": [{ "byteLength": data.length() }],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteOffset": 0,
+        "byteStride": 24,
+        "byteLength": vertex_size,
+        "target": 34962,
+      },
+      {
+        "buffer": 0,
+        "byteOffset": vertex_size,
+        "byteLength": indices.length(),
+        "target": 34963,
+      },
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "byteOffset": 0,
+        "componentType": 5126,
+        "count": nv,
+        "type": "VEC3",
+        "min": low,
+        "max": high,
+      },
+      {
+        "bufferView": 0,
+        "byteOffset": 12,
+        "componentType": 5126,
+        "count": nv,
+        "type": "VEC3",
+      },
+      {
+        "bufferView": 1,
+        "byteOffset": 0,
+        "componentType": 5123,
+        "count": ni,
+        "type": "SCALAR",
+      },
+    ],
+  }
+  let header = @buffer.Buffer()
+  header.write_bytesview(@utf8.encode(doc.stringify())[:])
+  while header.length() % 4 != 0 {
+    header.write_byte(32)
+  }
+  let glb = @buffer.Buffer()
+  glb.write_string_utf8("glTF")
+  glb.write_int_le(2)
+  glb.write_int_le(28 + header.length() + data.length())
+  glb.write_int_le(header.length())
+  glb.write_string_utf8("JSON")
+  glb.write_bytesview(header.to_bytes()[:])
+  glb.write_int_le(data.length())
+  glb.write_string_utf8("BIN\u0000")
+  glb.write_bytesview(data.to_bytes()[:])
+  glb.to_bytes()
+}
+
+///|
+async fn main {
+  @fs.write_binary("assets/impeller.glb", main_mesh()[:])
+}
